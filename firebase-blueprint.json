@@ -1,0 +1,350 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account preferences and profile metadata isolated by owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "preferredLanguage": {
+          "type": "string",
+          "enum": ["en", "te", "hi"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "preferredLanguage", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Explicit trusted admin registry document.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "Story": {
+      "title": "Story",
+      "description": "Anonymous lived-experience story submitted by community members and moderated by admins.",
+      "type": "object",
+      "properties": {
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60
+        },
+        "category": {
+          "type": "string",
+          "enum": ["anti-dowry", "equality", "superstition", "general"]
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "te", "hi"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 140
+        },
+        "content": {
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 3000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending", "approved", "rejected"]
+        },
+        "moderatorNote": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "supportCount": {
+          "type": "integer"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "authorUid",
+        "alias",
+        "category",
+        "language",
+        "title",
+        "content",
+        "status",
+        "supportCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StorySupport": {
+      "title": "StorySupport",
+      "description": "Atomic marker proving a verified user supported an approved story once.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "storyId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "storyId", "createdAt"]
+    },
+    "Campaign": {
+      "title": "Campaign",
+      "description": "Social awareness campaign managed by admins with atomic community pledge counters.",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9_\\-]+$"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["anti-dowry", "equality", "superstition", "education"]
+        },
+        "titleEn": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "titleTe": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "titleHi": { "type": "string", "minLength": 3, "maxLength": 140 },
+        "summaryEn": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "summaryTe": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "summaryHi": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "pledgeStatementEn": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "pledgeStatementTe": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "pledgeStatementHi": { "type": "string", "minLength": 10, "maxLength": 300 },
+        "goalPledges": { "type": "integer" },
+        "pledgeCount": { "type": "integer" },
+        "active": { "type": "boolean" },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "slug",
+        "category",
+        "titleEn",
+        "titleTe",
+        "titleHi",
+        "summaryEn",
+        "summaryTe",
+        "summaryHi",
+        "pledgeStatementEn",
+        "pledgeStatementTe",
+        "pledgeStatementHi",
+        "goalPledges",
+        "pledgeCount",
+        "active",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CampaignPledge": {
+      "title": "CampaignPledge",
+      "description": "Atomic user pledge linked to an active campaign.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "campaignId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "language": {
+          "type": "string",
+          "enum": ["en", "te", "hi"]
+        },
+        "commitmentNote": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "campaignId", "language", "createdAt"]
+    },
+    "MythFact": {
+      "title": "MythFact",
+      "description": "Admin-curated Myth vs Fact entry in English, Telugu, and Hindi.",
+      "type": "object",
+      "properties": {
+        "category": {
+          "type": "string",
+          "enum": ["anti-dowry", "equality", "superstition", "health"]
+        },
+        "mythEn": { "type": "string", "minLength": 5, "maxLength": 280 },
+        "mythTe": { "type": "string", "minLength": 5, "maxLength": 280 },
+        "mythHi": { "type": "string", "minLength": 5, "maxLength": 280 },
+        "factEn": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "factTe": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "factHi": { "type": "string", "minLength": 10, "maxLength": 600 },
+        "evidenceSource": { "type": "string", "minLength": 3, "maxLength": 180 },
+        "published": { "type": "boolean" },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "category",
+        "mythEn",
+        "mythTe",
+        "mythHi",
+        "factEn",
+        "factTe",
+        "factHi",
+        "evidenceSource",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuizAttempt": {
+      "title": "QuizAttempt",
+      "description": "Verified user quiz attempt record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "topic": {
+          "type": "string",
+          "enum": ["all", "anti-dowry", "equality", "superstition"]
+        },
+        "score": { "type": "integer" },
+        "totalQuestions": { "type": "integer" },
+        "language": {
+          "type": "string",
+          "enum": ["en", "te", "hi"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "topic", "score", "totalQuestions", "language", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user profile and language preference."
+    },
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Explicit trusted admin allowlist."
+    },
+    "/stories/{storyId}": {
+      "schema": { "$ref": "#/entities/Story" },
+      "description": "Anonymous stories submitted by verified users and moderated by admins."
+    },
+    "/stories/{storyId}/supports/{userId}": {
+      "schema": { "$ref": "#/entities/StorySupport" },
+      "description": "Atomic support records preventing duplicate votes on stories."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/Campaign" },
+      "description": "Social awareness campaigns and pledge targets."
+    },
+    "/campaigns/{campaignId}/pledges/{userId}": {
+      "schema": { "$ref": "#/entities/CampaignPledge" },
+      "description": "Atomic pledge receipts per user and campaign."
+    },
+    "/myths/{mythId}": {
+      "schema": { "$ref": "#/entities/MythFact" },
+      "description": "Published multilingual Myth vs Fact entries managed by admins."
+    },
+    "/quizAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/QuizAttempt" },
+      "description": "Saved awareness quiz attempts per user."
+    }
+  }
+}

@@ -1,0 +1,363 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSignedInVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidLang(lang) {
+      return lang is string && (lang == 'en' || lang == 'te' || lang == 'hi');
+    }
+
+    function isAdmin() {
+      return isSignedInVerified() && (
+        request.auth.token.email == 'kandulasumana20@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidLang(data.preferredLanguage)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRole(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'grantedBy', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'grantedBy', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 254
+        && isValidId(data.grantedBy)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStory(data) {
+      return data.keys().hasAll(['authorUid', 'alias', 'category', 'language', 'title', 'content', 'status', 'supportCount', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['authorUid', 'alias', 'category', 'language', 'title', 'content', 'status', 'moderatorNote', 'supportCount', 'createdAt', 'updatedAt'])
+        && isValidId(data.authorUid)
+        && data.alias is string && data.alias.size() >= 2 && data.alias.size() <= 60
+        && data.category is string && (data.category == 'anti-dowry' || data.category == 'equality' || data.category == 'superstition' || data.category == 'general')
+        && isValidLang(data.language)
+        && data.title is string && data.title.size() >= 5 && data.title.size() <= 140
+        && data.content is string && data.content.size() >= 20 && data.content.size() <= 3000
+        && data.status is string && (data.status == 'pending' || data.status == 'approved' || data.status == 'rejected')
+        && (!('moderatorNote' in data) || (data.moderatorNote is string && data.moderatorNote.size() <= 300))
+        && data.supportCount is int && data.supportCount >= 0 && data.supportCount <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStorySupport(data, storyId, userId) {
+      return data.keys().hasAll(['uid', 'storyId', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'storyId', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidId(data.storyId)
+        && data.storyId == storyId
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+          'slug', 'category', 'titleEn', 'titleTe', 'titleHi',
+          'summaryEn', 'summaryTe', 'summaryHi',
+          'pledgeStatementEn', 'pledgeStatementTe', 'pledgeStatementHi',
+          'goalPledges', 'pledgeCount', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'slug', 'category', 'titleEn', 'titleTe', 'titleHi',
+          'summaryEn', 'summaryTe', 'summaryHi',
+          'pledgeStatementEn', 'pledgeStatementTe', 'pledgeStatementHi',
+          'goalPledges', 'pledgeCount', 'active', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80 && data.slug.matches('^[a-z0-9_\\-]+$')
+        && data.category is string && (data.category == 'anti-dowry' || data.category == 'equality' || data.category == 'superstition' || data.category == 'education')
+        && data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 140
+        && data.titleTe is string && data.titleTe.size() >= 3 && data.titleTe.size() <= 140
+        && data.titleHi is string && data.titleHi.size() >= 3 && data.titleHi.size() <= 140
+        && data.summaryEn is string && data.summaryEn.size() >= 10 && data.summaryEn.size() <= 600
+        && data.summaryTe is string && data.summaryTe.size() >= 10 && data.summaryTe.size() <= 600
+        && data.summaryHi is string && data.summaryHi.size() >= 10 && data.summaryHi.size() <= 600
+        && data.pledgeStatementEn is string && data.pledgeStatementEn.size() >= 10 && data.pledgeStatementEn.size() <= 300
+        && data.pledgeStatementTe is string && data.pledgeStatementTe.size() >= 10 && data.pledgeStatementTe.size() <= 300
+        && data.pledgeStatementHi is string && data.pledgeStatementHi.size() >= 10 && data.pledgeStatementHi.size() <= 300
+        && data.goalPledges is int && data.goalPledges >= 10 && data.goalPledges <= 10000000
+        && data.pledgeCount is int && data.pledgeCount >= 0 && data.pledgeCount <= 10000000
+        && data.active is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCampaignPledge(data, campaignId, userId) {
+      return data.keys().hasAll(['uid', 'campaignId', 'language', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'campaignId', 'language', 'commitmentNote', 'createdAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && isValidId(data.campaignId)
+        && data.campaignId == campaignId
+        && isValidLang(data.language)
+        && (!('commitmentNote' in data) || (data.commitmentNote is string && data.commitmentNote.size() <= 240))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMythFact(data) {
+      return data.keys().hasAll([
+          'category', 'mythEn', 'mythTe', 'mythHi',
+          'factEn', 'factTe', 'factHi', 'evidenceSource',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'category', 'mythEn', 'mythTe', 'mythHi',
+          'factEn', 'factTe', 'factHi', 'evidenceSource',
+          'published', 'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && data.category is string && (data.category == 'anti-dowry' || data.category == 'equality' || data.category == 'superstition' || data.category == 'health')
+        && data.mythEn is string && data.mythEn.size() >= 5 && data.mythEn.size() <= 280
+        && data.mythTe is string && data.mythTe.size() >= 5 && data.mythTe.size() <= 280
+        && data.mythHi is string && data.mythHi.size() >= 5 && data.mythHi.size() <= 280
+        && data.factEn is string && data.factEn.size() >= 10 && data.factEn.size() <= 600
+        && data.factTe is string && data.factTe.size() >= 10 && data.factTe.size() <= 600
+        && data.factHi is string && data.factHi.size() >= 10 && data.factHi.size() <= 600
+        && data.evidenceSource is string && data.evidenceSource.size() >= 3 && data.evidenceSource.size() <= 180
+        && data.published is bool
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidQuizAttempt(data) {
+      return data.keys().hasAll(['uid', 'topic', 'score', 'totalQuestions', 'language', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'topic', 'score', 'totalQuestions', 'language', 'createdAt'])
+        && isValidId(data.uid)
+        && data.topic is string && (data.topic == 'all' || data.topic == 'anti-dowry' || data.topic == 'equality' || data.topic == 'superstition')
+        && data.score is int && data.score >= 0 && data.score <= 100
+        && data.totalQuestions is int && data.totalQuestions >= 1 && data.totalQuestions <= 100
+        && data.score <= data.totalQuestions
+        && isValidLang(data.language)
+        && data.createdAt is timestamp;
+    }
+
+    // 4. Collection Rules
+
+    // Users (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedInVerified()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().email == request.auth.token.email
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedInVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Admins
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(userId)
+        && isValidAdminRole(incoming(), userId)
+        && incoming().grantedBy == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Anonymous Stories
+    match /stories/{storyId} {
+      allow get: if isValidId(storyId) && (
+        existing().status == 'approved' ||
+        (isSignedIn() && existing().authorUid == request.auth.uid) ||
+        isAdmin()
+      );
+      allow list: if existing().status == 'approved' ||
+        (isSignedIn() && existing().authorUid == request.auth.uid) ||
+        isAdmin();
+      allow create: if isSignedInVerified()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().authorUid == request.auth.uid
+        && incoming().supportCount == 0
+        && (incoming().status == 'pending' || (isAdmin() && incoming().status == 'approved'))
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedInVerified()
+        && isValidId(storyId)
+        && isValidStory(incoming())
+        && incoming().authorUid == existing().authorUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin Moderation
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'moderatorNote', 'updatedAt'])) ||
+          // Action 2: Author Edit while Pending
+          (existing().authorUid == request.auth.uid
+            && existing().status == 'pending'
+            && incoming().status == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['alias', 'category', 'language', 'title', 'content', 'updatedAt'])) ||
+          // Action 3: Atomic Community Support Increment
+          (existing().status == 'approved'
+            && incoming().status == 'approved'
+            && incoming().supportCount == existing().supportCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['supportCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/stories/$(storyId)/supports/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/stories/$(storyId)/supports/$(request.auth.uid)))
+        );
+      allow delete: if isValidId(storyId) && (
+        isAdmin() ||
+        (isSignedInVerified() && existing().authorUid == request.auth.uid && existing().status != 'approved')
+      );
+
+      // Master Gate Subcollection: Story Supports
+      match /supports/{userId} {
+        allow get: if isValidId(storyId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isSignedInVerified()
+          && isValidId(storyId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidStorySupport(incoming(), storyId, userId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/stories/$(storyId)).data.status == 'approved';
+        allow update: if false;
+        allow delete: if isValidId(storyId) && isValidId(userId) && isAdmin();
+      }
+    }
+
+    // Awareness Campaigns
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId) && (existing().active == true || isAdmin());
+      allow list: if existing().active == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedInVerified()
+        && isValidId(campaignId)
+        && isValidCampaign(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action 1: Admin Campaign Management
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'slug', 'category', 'titleEn', 'titleTe', 'titleHi',
+            'summaryEn', 'summaryTe', 'summaryHi',
+            'pledgeStatementEn', 'pledgeStatementTe', 'pledgeStatementHi',
+            'goalPledges', 'active', 'updatedAt'
+          ])) ||
+          // Action 2: Atomic Community Pledge Increment
+          (existing().active == true
+            && incoming().active == true
+            && incoming().pledgeCount == existing().pledgeCount + 1
+            && incoming().diff(existing()).affectedKeys().hasOnly(['pledgeCount', 'updatedAt'])
+            && !exists(/databases/$(database)/documents/campaigns/$(campaignId)/pledges/$(request.auth.uid))
+            && existsAfter(/databases/$(database)/documents/campaigns/$(campaignId)/pledges/$(request.auth.uid)))
+        );
+      allow delete: if isValidId(campaignId) && isAdmin();
+
+      // Master Gate Subcollection: Campaign Pledges
+      match /pledges/{userId} {
+        allow get: if isValidId(campaignId) && isValidId(userId) && (isOwner(userId) || isAdmin());
+        allow list: if isAdmin();
+        allow create: if isSignedInVerified()
+          && isValidId(campaignId)
+          && isValidId(userId)
+          && isOwner(userId)
+          && isValidCampaignPledge(incoming(), campaignId, userId)
+          && incoming().createdAt == request.time
+          && get(/databases/$(database)/documents/campaigns/$(campaignId)).data.active == true;
+        allow update: if false;
+        allow delete: if isValidId(campaignId) && isValidId(userId) && isAdmin();
+      }
+    }
+
+    // Myth vs Fact Dynamic Library
+    match /myths/{mythId} {
+      allow get: if isValidId(mythId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isAdmin()
+        && isValidId(mythId)
+        && isValidMythFact(incoming())
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(mythId)
+        && isValidMythFact(incoming())
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'category', 'mythEn', 'mythTe', 'mythHi',
+          'factEn', 'factTe', 'factHi', 'evidenceSource',
+          'published', 'updatedAt'
+        ]);
+      allow delete: if isValidId(mythId) && isAdmin();
+    }
+
+    // Quiz Attempts
+    match /quizAttempts/{attemptId} {
+      allow get: if isValidId(attemptId) && isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (existing().uid == request.auth.uid || isAdmin());
+      allow create: if isSignedInVerified()
+        && isValidId(attemptId)
+        && isValidQuizAttempt(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(attemptId) && isAdmin();
+    }
+  }
+}

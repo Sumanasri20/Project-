@@ -1,0 +1,6 @@
+{
+  "name": "BEYOND BELIEFS",
+  "description": "One Humanity. Equal Dignity. One Truth. A multilingual social awareness platform exploring Myth vs Fact, Equality, Anti-Dowry, Superstitions, Anonymous Stories, Campaigns, and Quizzes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
